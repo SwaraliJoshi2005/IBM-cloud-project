@@ -1,0 +1,955 @@
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Social Media AI Agent</title>
+  
+  
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #0a0e1a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0e1a; }
+    ::-webkit-scrollbar-thumb { background: #1d4ed8; border-radius: 3px; }
+
+    /* ===== GLASSMORPHISM UTILITY ===== */
+    .glass {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 16px;
+    }
+
+    /* ===== BACKGROUND GRID ===== */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(29,78,216,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(29,78,216,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body > * { position: relative; z-index: 1; }
+
+    /* ===== NOTIFICATION ===== */
+    #notification {
+      position: fixed;
+      top: 24px; right: 24px;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: #fff;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 9999;
+      transform: translateX(120%);
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 8px 32px rgba(29,78,216,0.4);
+    }
+    #notification.show { transform: translateX(0); }
+
+    /* ===== TOP NAV ===== */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 40px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      background: rgba(10,14,26,0.9);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 12px;
+      font-weight: 700; font-size: 18px;
+      color: #3b82f6;
+    }
+    .nav-brand i { font-size: 22px; }
+    .nav-badge {
+      font-size: 11px; font-weight: 500;
+      background: rgba(29,78,216,0.25);
+      border: 1px solid rgba(59,130,246,0.4);
+      color: #93c5fd;
+      padding: 3px 10px; border-radius: 20px;
+    }
+    .nav-status {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: #93c5fd;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      text-align: center;
+      padding: 72px 24px 56px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .hero-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(29,78,216,0.15);
+      border: 1px solid rgba(59,130,246,0.3);
+      color: #93c5fd;
+      font-size: 12px; font-weight: 500;
+      padding: 5px 16px; border-radius: 20px;
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #e2e8f0 0%, #93c5fd 50%, #3b82f6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+    .hero-sub {
+      font-size: 15px; font-weight: 500;
+      color: #60a5fa; margin-bottom: 20px;
+    }
+    .hero-desc {
+      font-size: 15px; color: #94a3b8; line-height: 1.8;
+      max-width: 680px; margin: 0 auto;
+    }
+    .hero-features {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: 10px; margin-top: 28px;
+    }
+    .hero-tag {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #cbd5e1; font-size: 12px;
+      padding: 5px 14px; border-radius: 20px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .hero-tag i { color: #3b82f6; font-size: 11px; }
+
+    /* ===== MAIN LAYOUT ===== */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 28px;
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 0 28px 40px;
+    }
+    @media (max-width: 1024px) {
+      .main-layout { grid-template-columns: 1fr; }
+    }
+
+    /* ===== FORM CARD ===== */
+    .form-card {
+      padding: 32px;
+    }
+    .card-header {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 28px;
+    }
+    .card-icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .card-header h2 { font-size: 18px; font-weight: 600; }
+    .card-header p { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full-width { grid-column: 1 / -1; }
+    .form-group label {
+      font-size: 12px; font-weight: 500;
+      color: #94a3b8; letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .form-group label span { color: #ef4444; }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      padding: 11px 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+      width: 100%;
+    }
+    .form-group select { appearance: none; cursor: pointer; }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+    }
+    .form-group input.error,
+    .form-group select.error,
+    .form-group textarea.error {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239,68,68,0.1);
+    }
+    .form-group input::placeholder { color: #475569; }
+    .form-group select option { background: #1e293b; }
+    .error-msg {
+      font-size: 11px; color: #ef4444;
+      display: none;
+      margin-top: 2px;
+    }
+    .error-msg.show { display: block; }
+
+    .btn-row {
+      display: flex; gap: 14px;
+      margin-top: 26px;
+      grid-column: 1 / -1;
+    }
+    .btn-primary {
+      flex: 1;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: #fff;
+      border: none; border-radius: 10px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px; font-weight: 600;
+      padding: 13px 24px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(29,78,216,0.35);
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 28px rgba(29,78,216,0.45); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-secondary {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #94a3b8;
+      border-radius: 10px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px; font-weight: 500;
+      padding: 13px 22px;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.09); color: #e2e8f0; }
+
+    /* ===== LOADING SPINNER ===== */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== AI CHAT PANEL ===== */
+    .chat-panel {
+      display: flex; flex-direction: column;
+      height: 600px;
+      padding: 0;
+      overflow: hidden;
+    }
+    .chat-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .chat-avatar {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .chat-header-info h3 { font-size: 15px; font-weight: 600; }
+    .chat-header-info span { font-size: 11px; color: #22c55e; display: flex; align-items: center; gap: 4px; }
+    .chat-messages {
+      flex: 1; overflow-y: auto;
+      padding: 20px 20px 12px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: rgba(59,130,246,0.3); border-radius: 2px; }
+    .msg {
+      display: flex; gap: 10px;
+      animation: fadeUp 0.3s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg.user { flex-direction: row-reverse; }
+    .msg-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0;
+    }
+    .msg.ai .msg-avatar { background: linear-gradient(135deg, #1d4ed8, #7c3aed); }
+    .msg.user .msg-avatar { background: linear-gradient(135deg, #065f46, #10b981); }
+    .msg-bubble {
+      max-width: 82%; padding: 10px 14px;
+      border-radius: 14px; font-size: 13px; line-height: 1.6;
+    }
+    .msg.ai .msg-bubble {
+      background: rgba(29,78,216,0.15);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user .msg-bubble {
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-time { font-size: 10px; color: #475569; margin-top: 4px; }
+    .typing {
+      display: flex; gap: 4px; padding: 10px 14px;
+      background: rgba(29,78,216,0.15);
+      border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 14px; border-bottom-left-radius: 4px;
+      width: fit-content;
+    }
+    .typing span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #60a5fa;
+      animation: bounce 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+    .chat-input-area {
+      padding: 16px 20px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex; gap: 10px;
+    }
+    .chat-input-area input {
+      flex: 1;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      color: #e2e8f0;
+      font-family: 'Poppins', sans-serif;
+      font-size: 13px;
+      padding: 10px 18px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .chat-input-area input:focus { border-color: #3b82f6; }
+    .chat-input-area input::placeholder { color: #475569; }
+    .btn-send {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      border: none; border-radius: 50%;
+      color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn-send:hover { opacity: 0.85; transform: scale(1.05); }
+
+    /* ===== DASHBOARD CARDS ===== */
+    .section-title {
+      font-size: 20px; font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .section-sub { font-size: 13px; color: #64748b; margin-bottom: 24px; }
+    .dashboard-section {
+      max-width: 1300px;
+      margin: 0 auto 40px;
+      padding: 0 28px;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .dash-card {
+      padding: 24px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer;
+      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+      position: relative; overflow: hidden;
+    }
+    .dash-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .dash-card:hover::before { opacity: 1; }
+    .dash-card:hover { transform: translateY(-4px); border-color: rgba(59,130,246,0.4); box-shadow: 0 12px 40px rgba(29,78,216,0.2); }
+    .dash-card-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; margin-bottom: 16px;
+    }
+    .dash-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .dash-card .value {
+      font-size: 26px; font-weight: 700;
+      line-height: 1;
+    }
+    .dash-card .label { font-size: 11px; color: #64748b; margin-top: 6px; }
+    .dash-card .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; padding: 3px 9px; border-radius: 20px;
+      margin-top: 8px; font-weight: 500;
+    }
+    .badge-up { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .badge-down { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .badge-info { background: rgba(59,130,246,0.15); color: #60a5fa; }
+
+    /* card accent colors */
+    .dc1 .dash-card-icon { background: rgba(59,130,246,0.15); color: #3b82f6; }
+    .dc2 .dash-card-icon { background: rgba(34,197,94,0.12); color: #22c55e; }
+    .dc3 .dash-card-icon { background: rgba(168,85,247,0.12); color: #a855f7; }
+    .dc4 .dash-card-icon { background: rgba(251,146,60,0.12); color: #fb923c; }
+    .dc5 .dash-card-icon { background: rgba(236,72,153,0.12); color: #ec4899; }
+    .dc6 .dash-card-icon { background: rgba(20,184,166,0.12); color: #14b8a6; }
+    .dc1 .value { color: #3b82f6; }
+    .dc2 .value { color: #22c55e; }
+    .dc3 .value { color: #a855f7; }
+    .dc4 .value { color: #fb923c; }
+    .dc5 .value { color: #ec4899; }
+    .dc6 .value { color: #14b8a6; }
+
+    /* ===== REPORT SECTION ===== */
+    .report-section {
+      max-width: 1300px; margin: 0 auto 40px;
+      padding: 0 28px;
+    }
+    #report-container { display: none; }
+    .report-card {
+      padding: 36px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(59,130,246,0.2);
+      position: relative; overflow: hidden;
+    }
+    .report-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #1d4ed8, #3b82f6, #7c3aed);
+    }
+    .report-title {
+      font-size: 22px; font-weight: 700;
+      margin-bottom: 4px;
+      color: #e2e8f0;
+    }
+    .report-subtitle { font-size: 13px; color: #64748b; margin-bottom: 32px; }
+    .report-section-hdr {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 15px; font-weight: 600;
+      color: #93c5fd;
+      margin-bottom: 14px; margin-top: 28px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .report-section-hdr:first-of-type { margin-top: 0; }
+    .report-section-hdr i { color: #3b82f6; }
+
+    /* details table */
+    .info-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .info-table td { padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .info-table td:first-child { color: #94a3b8; font-weight: 500; width: 40%; }
+    .info-table td:last-child { color: #e2e8f0; }
+
+    /* caption box */
+    .caption-box {
+      background: rgba(29,78,216,0.1);
+      border-left: 3px solid #3b82f6;
+      border-radius: 0 10px 10px 0;
+      padding: 16px 20px;
+      font-size: 14px; color: #bfdbfe;
+      line-height: 1.7; font-style: italic;
+      margin-bottom: 8px;
+    }
+
+    /* hashtag cloud */
+    .hashtag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ht-tag {
+      background: rgba(59,130,246,0.12);
+      border: 1px solid rgba(59,130,246,0.25);
+      color: #93c5fd; font-size: 12px;
+      padding: 5px 12px; border-radius: 20px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+    .ht-tag:hover { background: rgba(59,130,246,0.25); }
+
+    /* posting table */
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .styled-table th {
+      background: rgba(29,78,216,0.2);
+      color: #93c5fd; font-weight: 600;
+      padding: 10px 14px; text-align: left;
+      font-size: 12px; letter-spacing: 0.04em;
+    }
+    .styled-table th:first-child { border-radius: 8px 0 0 8px; }
+    .styled-table th:last-child  { border-radius: 0 8px 8px 0; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); color: #cbd5e1; }
+    .styled-table tr:last-child td { border-bottom: none; }
+    .styled-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* competitor grid */
+    .comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .comp-grid { grid-template-columns: 1fr; } }
+    .comp-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px; padding: 14px;
+    }
+    .comp-item .comp-label { font-size: 11px; color: #ef4444; font-weight: 600; text-transform: uppercase; margin-bottom: 6px; }
+    .comp-item .comp-label.blue { color: #3b82f6; }
+    .comp-item p { font-size: 13px; color: #cbd5e1; line-height: 1.6; }
+
+    /* tip list */
+    .tip-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .tip-list li {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: 13px; color: #cbd5e1; line-height: 1.6;
+    }
+    .tip-list li::before {
+      content: '';
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #3b82f6; flex-shrink: 0; margin-top: 7px;
+    }
+
+    /* prediction bars */
+    .pred-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .pred-grid { grid-template-columns: 1fr; } }
+    .pred-item { }
+    .pred-item .pred-label { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+    .pred-item .pred-val { font-size: 22px; font-weight: 700; color: #3b82f6; margin-bottom: 6px; }
+    .progress-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #1d4ed8, #3b82f6); width: 0; transition: width 1s ease; }
+
+    /* reco table */
+    .reco-list { display: flex; flex-direction: column; gap: 10px; }
+    .reco-item {
+      background: rgba(255,255,255,0.03); border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.07);
+      padding: 14px 18px;
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px; font-size: 13px;
+    }
+    @media (max-width: 640px) { .reco-item { grid-template-columns: 1fr; } }
+    .reco-item .reco-title { font-weight: 600; color: #93c5fd; }
+    .reco-item .reco-why  { color: #94a3b8; }
+    .reco-item .reco-how  { color: #86efac; }
+
+    /* ===== CALENDAR SECTION ===== */
+    .calendar-section {
+      max-width: 1300px; margin: 0 auto 40px;
+      padding: 0 28px;
+    }
+    .cal-card {
+      padding: 32px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .cal-card h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .cal-card p { font-size: 13px; color: #64748b; margin-bottom: 24px; }
+    #calendar-table-wrap { overflow-x: auto; }
+
+    /* ===== FOOTER ===== */
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding: 36px 40px;
+      text-align: center;
+      color: #475569; font-size: 12px;
+    }
+    .footer-logos {
+      display: flex; justify-content: center; align-items: center;
+      gap: 24px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .footer-logo {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 8px 18px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 500; color: #93c5fd;
+    }
+    .footer-logo i { color: #3b82f6; }
+    .footer-bottom { color: #334155; font-size: 11px; margin-top: 8px; }
+    .made-with {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      font-size: 12px; color: #334155;
+      text-align: center;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      nav { padding: 12px 20px; }
+      .hero { padding: 48px 20px 36px; }
+      .main-layout, .dashboard-section, .report-section, .calendar-section {
+        padding-left: 16px; padding-right: 16px;
+      }
+      .form-card { padding: 20px; }
+      .report-card { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+
+<div id="notification">
+  <i class="fa-solid fa-circle-check"></i>
+  <span id="notif-text">Report generated successfully!</span>
+</div>
+
+
+<nav>
+  <div class="nav-brand">
+    <i class="fa-solid fa-robot"></i>
+    Social Media AI Agent
+    <span class="nav-badge">Beta</span>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot"></div>
+    AI Online • IBM watsonx
+  </div>
+</nav>
+
+
+<section class="hero">
+  <div class="hero-chip">
+    <i class="fa-solid fa-sparkles"></i>
+    Intelligent Social Media Assistant
+  </div>
+  <h1>Social Media AI Agent</h1>
+  <p class="hero-sub">Powered by IBM watsonx Orchestrate &amp; IBM Granite</p>
+  <p class="hero-desc">
+    An intelligent AI assistant that helps brands, influencers, and businesses create engaging
+    social media campaigns, generate creative captions, analyze competitors, recommend trending
+    hashtags, predict audience engagement, and craft winning strategies — all in one place.
+  </p>
+  <div class="hero-features">
+    <span class="hero-tag"><i class="fa-solid fa-pen-nib"></i> Caption Generator</span>
+    <span class="hero-tag"><i class="fa-solid fa-hashtag"></i> Hashtag Recommender</span>
+    <span class="hero-tag"><i class="fa-solid fa-chart-line"></i> Engagement Predictor</span>
+    <span class="hero-tag"><i class="fa-solid fa-magnifying-glass-chart"></i> Competitor Analysis</span>
+    <span class="hero-tag"><i class="fa-solid fa-calendar-days"></i> Content Calendar</span>
+    <span class="hero-tag"><i class="fa-solid fa-bullseye"></i> Strategy Builder</span>
+  </div>
+</section>
+
+
+<div class="main-layout">
+
+  
+  <div class="glass form-card">
+    <div class="card-header">
+      <div class="card-icon"><i class="fa-solid fa-sliders"></i></div>
+      <div>
+        <h2>Campaign Configuration</h2>
+        <p>Fill in your brand details to generate an AI strategy</p>
+      </div>
+    </div>
+
+    
+      <div class="form-grid">
+
+        
+        <div class="form-group">
+          <label>Brand Name <span>*</span></label>
+          <input type="text" id="brand-name" />
+          <span class="error-msg" id="err-brand">Please enter your brand name.</span>
+        </div>
+
+        
+        <div class="form-group">
+          <label>Business Category <span>*</span></label>
+          <input type="text" id="business-cat" />
+          <span class="error-msg" id="err-cat">Please enter your business category.</span>
+        </div>
+
+        
+        <div class="form-group">
+          <label>Social Media Platform <span>*</span></label>
+          <select id="platform">
+            <option>— Select Platform —</option>
+            <option>Instagram</option>
+            <option>Facebook</option>
+            <option>LinkedIn</option>
+            <option>X (Twitter)</option>
+          </select>
+          <span class="error-msg" id="err-platform">Please select a platform.</span>
+        </div>
+
+        
+        <div class="form-group">
+          <label>Target Audience <span>*</span></label>
+          <input type="text" id="target-audience" />
+          <span class="error-msg" id="err-audience">Please describe your target audience.</span>
+        </div>
+
+        
+        <div class="form-group full-width">
+          <label>Campaign Goal <span>*</span></label>
+          <input type="text" id="campaign-goal" />
+          <span class="error-msg" id="err-goal">Please describe your campaign goal.</span>
+        </div>
+
+        
+        <div class="form-group">
+          <label>Brand Tone <span>*</span></label>
+          <input type="text" id="brand-tone" />
+          <span class="error-msg" id="err-tone">Please describe your brand tone.</span>
+        </div>
+
+        
+        <div class="form-group">
+          <label>Preferred Language <span>*</span></label>
+          <input type="text" id="language" />
+          <span class="error-msg" id="err-lang">Please enter a preferred language.</span>
+        </div>
+
+        
+        <div class="form-group full-width">
+          <label>Competitor Name</label>
+          <input type="text" id="competitor" />
+        </div>
+
+        
+        <div class="btn-row">
+          <button type="submit" class="btn-primary" id="analyze-btn">
+            <div class="spinner" id="btn-spinner"></div>
+            <i class="fa-solid fa-wand-magic-sparkles" id="btn-icon"></i>
+            <span id="btn-text">Analyze Strategy</span>
+          </button>
+          <button type="button" class="btn-secondary">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+        </div>
+
+      </div>
+    
+  </div>
+
+  
+  <div class="glass chat-panel">
+    <div class="chat-header">
+      <div class="chat-avatar"><i class="fa-solid fa-robot"></i></div>
+      <div class="chat-header-info">
+        <h3>AI Social Media Assistant</h3>
+        <span><i class="fa-solid fa-circle" style="font-size:8px"></i> Online — IBM Granite</span>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chat-messages">
+      
+    </div>
+
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" />
+      <button class="btn-send"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+  </div>
+
+</div>
+
+
+<section class="dashboard-section">
+  <h2 class="section-title"><i class="fa-solid fa-gauge-high" style="color:#3b82f6;margin-right:8px"></i>AI Analytics Dashboard</h2>
+  <p class="section-sub">Real-time insights powered by IBM Granite AI — click any card for details</p>
+
+  <div class="cards-grid">
+
+    <div class="dash-card dc1">
+      <div class="dash-card-icon"><i class="fa-solid fa-hashtag"></i></div>
+      <h3>Trending Hashtags</h3>
+      <div class="value" id="card-hashtag-val">247</div>
+      <div class="label">Active trending tags detected</div>
+      <span class="badge badge-up"><i class="fa-solid fa-arrow-trend-up"></i> +18 today</span>
+    </div>
+
+    <div class="dash-card dc2">
+      <div class="dash-card-icon"><i class="fa-solid fa-face-smile"></i></div>
+      <h3>Audience Sentiment</h3>
+      <div class="value" id="card-sentiment-val">78%</div>
+      <div class="label">Positive sentiment score</div>
+      <span class="badge badge-up"><i class="fa-solid fa-arrow-trend-up"></i> +5% this week</span>
+    </div>
+
+    <div class="dash-card dc3">
+      <div class="dash-card-icon"><i class="fa-solid fa-chart-bar"></i></div>
+      <h3>Competitor Analysis</h3>
+      <div class="value" id="card-comp-val">12</div>
+      <div class="label">Competitors tracked</div>
+      <span class="badge badge-info"><i class="fa-solid fa-eye"></i> Monitoring</span>
+    </div>
+
+    <div class="dash-card dc4">
+      <div class="dash-card-icon"><i class="fa-solid fa-clock"></i></div>
+      <h3>Best Posting Schedule</h3>
+      <div class="value" id="card-sched-val">7AM</div>
+      <div class="label">Optimal time to post today</div>
+      <span class="badge badge-info"><i class="fa-solid fa-calendar-check"></i> Tues — 12 PM</span>
+    </div>
+
+    <div class="dash-card dc5">
+      <div class="dash-card-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+      <h3>Engagement Prediction</h3>
+      <div class="value" id="card-eng-val">4.2%</div>
+      <div class="label">Predicted engagement rate</div>
+      <span class="badge badge-up"><i class="fa-solid fa-arrow-trend-up"></i> Above average</span>
+    </div>
+
+    <div class="dash-card dc6">
+      <div class="dash-card-icon"><i class="fa-solid fa-trophy"></i></div>
+      <h3>Campaign Performance</h3>
+      <div class="value" id="card-perf-val">92</div>
+      <div class="label">Overall performance score</div>
+      <span class="badge badge-up"><i class="fa-solid fa-star"></i> Excellent</span>
+    </div>
+
+  </div>
+</section>
+
+
+<section class="report-section">
+  <div id="report-container">
+    <div class="report-card" id="report-card">
+
+      <div class="report-title" id="rpt-headline"></div>
+      <div class="report-subtitle">AI-generated strategy report • IBM Granite • <span id="rpt-date"></span></div>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-building"></i> Brand Details</div>
+      <table class="info-table" id="rpt-brand-table"></table>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-chess"></i> Social Media Strategy</div>
+      <ul class="tip-list" id="rpt-strategy"></ul>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-quote-left"></i> Creative Caption</div>
+      <div class="caption-box" id="rpt-caption"></div>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-hashtag"></i> 15 Trending Hashtags</div>
+      <div class="hashtag-cloud" id="rpt-hashtags"></div>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-clock"></i> Best Posting Time</div>
+      <div style="overflow-x:auto"><table class="styled-table" id="rpt-schedule"></table></div>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-magnifying-glass-chart"></i> Competitor Analysis</div>
+      <div class="comp-grid" id="rpt-competitor"></div>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-calendar-days"></i> Weekly Content Calendar</div>
+      <div style="overflow-x:auto"><table class="styled-table" id="rpt-calendar"></table></div>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-lightbulb"></i> Audience Engagement Tips</div>
+      <ul class="tip-list" id="rpt-tips"></ul>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-chart-line"></i> Performance Prediction</div>
+      <div class="pred-grid" id="rpt-prediction"></div>
+
+      
+      <div class="report-section-hdr"><i class="fa-solid fa-microchip"></i> AI Recommendations</div>
+      <div class="reco-list" id="rpt-reco"></div>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="calendar-section">
+  <div class="cal-card glass">
+    <h2><i class="fa-solid fa-calendar-week" style="color:#3b82f6;margin-right:10px"></i>Weekly Content Calendar</h2>
+    <p>AI-generated content plan for your social media campaigns. Analyze a strategy to populate.</p>
+    <div id="calendar-table-wrap">
+      <table class="styled-table" id="main-calendar">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Content Type</th>
+            <th>Caption Idea</th>
+            <th>Call To Action</th>
+          </tr>
+        </thead>
+        <tbody id="main-cal-body">
+          <tr>
+            <td colspan="4" style="text-align:center;color:#475569;padding:32px">
+              <i class="fa-solid fa-calendar-plus" style="font-size:28px;margin-bottom:10px;display:block;opacity:0.3"></i>
+              Analyze a campaign strategy to generate your content calendar
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<footer>
+  <div class="footer-logos">
+    <div class="footer-logo"><i class="fa-solid fa-robot"></i> IBM watsonx Orchestrate</div>
+    <div class="footer-logo"><i class="fa-solid fa-microchip"></i> IBM Granite</div>
+    <div class="footer-logo"><i class="fa-solid fa-diagram-project"></i> IBM Langflow</div>
+  </div>
+  <div class="footer-bottom">
+    © 2025 Social Media AI Agent • Powered by IBM AI Technologies • All rights reserved
+  </div>
+  <div class="made-with">Made with IBM Bob</div>
+</footer>
+
+
+
+
+</body>
+</html>
